@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 测试缓存 / 报告（CI 里再生成，不入库）
+.pytest_cache/
+report/
+
+# Allure / HTML 报告结果不入库
+allure-results/
+allure-report/
+
+# 日志与临时文件
+*.log
+*.tmp
+.DS_Store

@@ -1,0 +1,66 @@
+# 测试数据：data-driven 用例。每条用例如下：
+#   name    : 用例名
+#   method  : GET/POST/PUT/DELETE
+#   path    : 相对路径
+#   params  : 查询参数（可选）
+#   body    : 请求体（可选）
+#   expect_status : 期望状态码
+#   expect_json   : 期望响应体片段（可选）
+cases:
+  - name: 获取健康检查
+    method: GET
+    path: /health
+    expect_status: 200
+    expect_json:
+      status: ok
+
+  - name: 查询 pet id=1
+    method: GET
+    path: /pets/1
+    expect_status: 200
+    expect_json:
+      name: doggie
+
+  - name: 查询不存在的 pet -> 404
+    method: GET
+    path: /pets/99999
+    expect_status: 404
+
+  - name: 创建 pet 成功 -> 201
+    method: POST
+    path: /pets
+    body:
+      name: panda
+      status: available
+    expect_status: 201
+    expect_json:
+      name: panda
+
+  - name: 创建 pet 缺 name -> 400
+    method: POST
+    path: /pets
+    body:
+      status: available
+    expect_status: 400
+
+  - name: 创建 pet 非法 status -> 400
+    method: POST
+    path: /pets
+    body:
+      name: frog
+      status: flying
+    expect_status: 400
+
+  - name: 更新 pet 状态 -> 200
+    method: PUT
+    path: /pets/1
+    body:
+      status: sold
+    expect_status: 200
+    expect_json:
+      status: sold
+
+  - name: 删除 pet -> 204
+    method: DELETE
+    path: /pets/3
+    expect_status: 204

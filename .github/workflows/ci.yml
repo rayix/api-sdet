@@ -1,0 +1,70 @@
+name: API 接口自动化测试 CI + Allure 报告
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  # ---------- Job 1：跑测试 ----------
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 运行 pytest（靶场由 conftest 自动起停）
+        env:
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}   # 可选，配置后测试结束推送企微
+          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}   # 可选，配置后测试结束推送 Slack
+        run: pytest --alluredir=report/allure
+
+      - name: 上传 Allure 原始结果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: report/allure
+          if-no-files-found: error
+
+  # ---------- Job 2：生成 Allure 报告并发布到 GitHub Pages ----------
+  allure-report:
+    needs: [api-tests]
+    if: github.event_name != 'pull_request'   # 仅 push 到 main / 手动触发时发布
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载测试结果
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+
+      - name: 生成 Allure HTML 报告
+        uses: allure-actions/allure-report@v2
+        with:
+          allure-results: allure-results
+          allure-report: allure-report
+          test-report: false   # 不重复跑测试，只用已有结果
+
+      - name: 上传报告为 Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
